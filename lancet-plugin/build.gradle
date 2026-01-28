@@ -1,4 +1,5 @@
 apply plugin: 'java'
+apply plugin: 'maven-publish'
 
 dependencies {
     implementation fileTree(dir: 'libs', include: ['*.jar'])
@@ -14,6 +15,19 @@ dependencies {
 
 sourceCompatibility = "11"
 targetCompatibility = "11"
+
+java {
+    withSourcesJar()
+    withJavadocJar()
+}
+
+publishing {
+    publications {
+        mavenJava(MavenPublication) {
+            from components.java
+        }
+    }
+}
 
 task createClasspathManifest {
     def outputDir = file("$buildDir/$name")

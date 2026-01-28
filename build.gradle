@@ -21,22 +21,4 @@ subprojects { pro ->
 
     version = lancet_version
     group = lancet_group
-
-    plugins.withId('java') {
-        apply plugin: 'maven-publish'
-        java {
-            withSourcesJar()
-            withJavadocJar()
-        }
-        publishing {
-            publications {
-                mavenJava(MavenPublication) {
-                    from components.java
-                    groupId = lancet_group
-                    artifactId = pro.name
-                    version = lancet_version
-                }
-            }
-        }
-    }
 }

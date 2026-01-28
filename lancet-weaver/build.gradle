@@ -1,4 +1,5 @@
 apply plugin: 'java'
+apply plugin: 'maven-publish'
 
 dependencies {
     testImplementation "junit:junit:4.13.2"
@@ -16,3 +17,16 @@ dependencies {
 
 sourceCompatibility = "11"
 targetCompatibility = "11"
+
+java {
+    withSourcesJar()
+    withJavadocJar()
+}
+
+publishing {
+    publications {
+        mavenJava(MavenPublication) {
+            from components.java
+        }
+    }
+}
