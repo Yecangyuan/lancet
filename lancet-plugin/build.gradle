@@ -1,4 +1,5 @@
 apply plugin: 'java'
+apply plugin: 'java-gradle-plugin'
 apply plugin: 'maven-publish'
 
 dependencies {
@@ -19,6 +20,15 @@ targetCompatibility = "11"
 java {
     withSourcesJar()
     withJavadocJar()
+}
+
+gradlePlugin {
+    plugins {
+        lancetPlugin {
+            id = 'com.github.Yecangyuan.lancet'
+            implementationClass = 'me.ele.lancet.plugin.LancetPlugin'
+        }
+    }
 }
 
 publishing {

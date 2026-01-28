@@ -2,4 +2,4 @@ jdk:
   - openjdk17
 
 install:
-  - ./gradlew :lancet-base:publishToMavenLocal :lancet-weaver:publishToMavenLocal :lancet-plugin:publishToMavenLocal
+  - ./gradlew :lancet-base:publishToMavenLocal :lancet-weaver:publishToMavenLocal :lancet-plugin:publishToMavenLocal :lancet-plugin:publishPluginMavenPublicationToMavenLocal
