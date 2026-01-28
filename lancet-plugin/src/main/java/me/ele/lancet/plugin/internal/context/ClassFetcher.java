@@ -1,10 +1,8 @@
 package me.ele.lancet.plugin.internal.context;
 
-import com.android.build.api.transform.QualifiedContent;
-import com.android.build.api.transform.Status;
-
 import java.io.IOException;
 
+import me.ele.lancet.weaver.internal.graph.Status;
 /**
  * The Fetcher to fetch each class in QualifiedContent
  */

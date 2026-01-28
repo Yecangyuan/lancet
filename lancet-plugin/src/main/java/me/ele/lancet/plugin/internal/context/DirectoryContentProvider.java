@@ -1,8 +1,5 @@
 package me.ele.lancet.plugin.internal.context;
 
-import com.android.build.api.transform.DirectoryInput;
-import com.android.build.api.transform.QualifiedContent;
-import com.android.build.api.transform.Status;
 import com.google.common.io.Files;
 
 import java.io.File;
@@ -11,6 +8,7 @@ import java.net.URI;
 import java.util.Map;
 
 import me.ele.lancet.weaver.internal.log.Log;
+import me.ele.lancet.weaver.internal.graph.Status;
 
 /**
  * Created by gengwanpeng on 17/4/28.
@@ -46,9 +44,16 @@ public class DirectoryContentProvider extends TargetedQualifiedContentProvider {
                 for (Map.Entry<File, Status> entry : ((DirectoryInput) content).getChangedFiles().entrySet()) {
                     Log.d(entry.getKey() + " " + entry.getValue());
                     File f = entry.getKey();
-                    if (f.isFile() && f.getName().endsWith(".class")) {
+                    String relativePath = base.relativize(f.toURI()).toString();
+                    if (!relativePath.endsWith(".class")) {
+                        continue;
+                    }
+                    if (entry.getValue() == Status.REMOVED) {
+                        processor.onClassFetch(content, entry.getValue(), relativePath, new byte[0]);
+                        continue;
+                    }
+                    if (f.isFile()) {
                         byte[] data = Files.toByteArray(f);
-                        String relativePath = base.relativize(f.toURI()).toString();
                         processor.onClassFetch(content, entry.getValue(), relativePath, data);
                     }
                 }

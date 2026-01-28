@@ -1,7 +1,5 @@
 package me.ele.lancet.plugin.internal.context;
 
-import com.android.build.api.transform.QualifiedContent;
-
 import java.io.IOException;
 
 /**

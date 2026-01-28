@@ -1,7 +1,5 @@
 package me.ele.lancet.plugin.internal.preprocess;
 
-import com.android.build.api.transform.Status;
-
 import org.objectweb.asm.Opcodes;
 
 import java.util.Collections;
@@ -17,6 +15,7 @@ import me.ele.lancet.weaver.internal.graph.Graph;
 import me.ele.lancet.weaver.internal.graph.InterfaceNode;
 import me.ele.lancet.weaver.internal.graph.MetaGraphGenerator;
 import me.ele.lancet.weaver.internal.graph.Node;
+import me.ele.lancet.weaver.internal.graph.Status;
 
 /**
  * Created by gengwanpeng on 17/4/26.

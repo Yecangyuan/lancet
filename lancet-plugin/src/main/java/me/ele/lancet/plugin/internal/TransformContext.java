@@ -1,80 +1,93 @@
 package me.ele.lancet.plugin.internal;
 
-import com.android.build.api.transform.DirectoryInput;
-import com.android.build.api.transform.Format;
-import com.android.build.api.transform.JarInput;
-import com.android.build.api.transform.QualifiedContent;
-import com.android.build.api.transform.TransformInvocation;
+import com.google.common.hash.Hashing;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
+import me.ele.lancet.plugin.internal.context.DirectoryInput;
+import me.ele.lancet.plugin.internal.context.JarInput;
+import me.ele.lancet.plugin.internal.context.QualifiedContent;
 import me.ele.lancet.weaver.internal.graph.Graph;
-import me.ele.lancet.weaver.internal.log.Log;
+import me.ele.lancet.weaver.internal.graph.Status;
 
 /**
- * Created by gengwanpeng on 17/4/26.
- *
  * A data sets collect all jar info and pre-analysis result.
- *
  */
 public class TransformContext {
 
-    private TransformInvocation invocation;
+    private final boolean incremental;
 
-    private Collection<JarInput> allJars;
-    private Collection<JarInput> addedJars;
-    private Collection<JarInput> removedJars;
-    private Collection<JarInput> changedJars;
-    private Collection<DirectoryInput> allDirs;
+    private final Collection<JarInput> allJars;
+    private final Collection<JarInput> addedJars;
+    private final Collection<JarInput> removedJars;
+    private final Collection<JarInput> changedJars;
+    private final Collection<DirectoryInput> allDirs;
 
-    private GlobalContext global;
+    private final GlobalContext global;
+    private final File outputJarsDir;
+    private final File outputDirsDir;
+    private final Map<QualifiedContent, File> outputCache = new HashMap<>();
+
     private List<String> hookClasses;
     private Graph graph;
 
-    public TransformContext(TransformInvocation invocation, GlobalContext global) {
+    public TransformContext(GlobalContext global,
+                            Collection<JarInput> jars,
+                            Collection<DirectoryInput> dirs,
+                            File outputJarsDir,
+                            File outputDirsDir,
+                            boolean incremental) {
         this.global = global;
-        this.invocation = invocation;
-        init();
+        this.outputJarsDir = outputJarsDir;
+        this.outputDirsDir = outputDirsDir;
+        this.incremental = incremental;
+
+        this.allJars = new ArrayList<>(jars.size());
+        this.addedJars = new ArrayList<>(jars.size());
+        this.changedJars = new ArrayList<>(jars.size());
+        this.removedJars = new ArrayList<>(jars.size());
+        this.allDirs = new ArrayList<>(dirs.size());
+
+        init(jars, dirs);
     }
 
-    /**
-     * start collect.
-     */
-    private void init() {
-        allJars = new ArrayList<>(invocation.getInputs().size());
-        addedJars = new ArrayList<>(invocation.getInputs().size());
-        changedJars = new ArrayList<>(invocation.getInputs().size());
-        removedJars = new ArrayList<>(invocation.getInputs().size());
-        allDirs = new ArrayList<>(invocation.getInputs().size());
-        invocation.getInputs().forEach(it -> {
-            Log.d(it.toString());
-            it.getJarInputs().forEach(j -> {
-                allJars.add(j);
-                if (invocation.isIncremental()) {
-                    switch (j.getStatus()) {
-                        case ADDED:
-                            addedJars.add(j);
-                            break;
-                        case REMOVED:
-                            removedJars.add(j);
-                            break;
-                        case CHANGED:
-                            changedJars.add(j);
-                    }
-                }
-            });
-            allDirs.addAll(it.getDirectoryInputs());
-        });
-    }
+    private void init(Collection<JarInput> jars, Collection<DirectoryInput> dirs) {
+        allJars.addAll(jars);
+        allDirs.addAll(dirs);
 
+        if (!incremental) {
+            return;
+        }
+
+        for (JarInput jarInput : jars) {
+            switch (jarInput.getStatus()) {
+                case ADDED:
+                    addedJars.add(jarInput);
+                    break;
+                case REMOVED:
+                    removedJars.add(jarInput);
+                    break;
+                case CHANGED:
+                    changedJars.add(jarInput);
+                    break;
+                default:
+                    break;
+            }
+        }
+    }
 
     public boolean isIncremental() {
-        return invocation.isIncremental();
+        return incremental;
     }
 
     public Collection<JarInput> getAllJars() {
@@ -98,12 +111,49 @@ public class TransformContext {
     }
 
     public File getRelativeFile(QualifiedContent content) {
-        return invocation.getOutputProvider().getContentLocation(content.getName(), content.getContentTypes(), content.getScopes(),
-                (content instanceof JarInput ? Format.JAR : Format.DIRECTORY));
+        return outputCache.computeIfAbsent(content, this::createOutputLocation);
+    }
+
+    private File createOutputLocation(QualifiedContent content) {
+        String uniqueName = uniqueName(content);
+        if (content instanceof JarInput) {
+            return new File(outputJarsDir, uniqueName + ".jar");
+        }
+        return new File(outputDirsDir, uniqueName);
+    }
+
+    private String uniqueName(QualifiedContent content) {
+        String baseName = content.getName();
+        if (baseName.endsWith(".jar")) {
+            baseName = baseName.substring(0, baseName.length() - 4);
+        }
+        baseName = baseName.replaceAll("[^A-Za-z0-9_.-]", "_");
+        String hash = Hashing.sha1().hashString(content.getFile().getAbsolutePath(), StandardCharsets.UTF_8).toString();
+        return baseName + "_" + hash;
     }
 
     public void clear() throws IOException {
-        invocation.getOutputProvider().deleteAll();
+        deleteDir(outputJarsDir);
+        deleteDir(outputDirsDir);
+    }
+
+    private void deleteDir(File dir) throws IOException {
+        if (!dir.exists()) {
+            return;
+        }
+        java.nio.file.Path path = dir.toPath();
+        if (!Files.exists(path)) {
+            return;
+        }
+        Files.walk(path)
+                .sorted(Comparator.reverseOrder())
+                .forEach(p -> {
+                    try {
+                        Files.deleteIfExists(p);
+                    } catch (IOException e) {
+                        throw new RuntimeException(e);
+                    }
+                });
     }
 
     public GlobalContext getGlobal() {

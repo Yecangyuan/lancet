@@ -1,9 +1,5 @@
 package me.ele.lancet.plugin.internal.preprocess;
 
-import com.android.build.api.transform.JarInput;
-import com.android.build.api.transform.QualifiedContent;
-import com.android.build.api.transform.Status;
-
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -13,9 +9,12 @@ import java.util.Set;
 import me.ele.lancet.plugin.Util;
 import me.ele.lancet.plugin.internal.LocalCache;
 import me.ele.lancet.plugin.internal.TransformContext;
+import me.ele.lancet.plugin.internal.context.JarInput;
+import me.ele.lancet.plugin.internal.context.QualifiedContent;
 import me.ele.lancet.plugin.internal.context.ClassFetcher;
 import me.ele.lancet.plugin.internal.context.ContextReader;
 import me.ele.lancet.weaver.internal.log.Log;
+import me.ele.lancet.weaver.internal.graph.Status;
 
 /**
  * Created by gengwanpeng on 17/4/26.

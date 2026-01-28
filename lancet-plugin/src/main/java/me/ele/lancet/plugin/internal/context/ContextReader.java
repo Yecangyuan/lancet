@@ -1,12 +1,8 @@
 package me.ele.lancet.plugin.internal.context;
 
-import com.android.build.api.transform.JarInput;
-import com.android.build.api.transform.QualifiedContent;
-import com.android.build.api.transform.Status;
 import com.google.common.collect.ImmutableList;
 
 import java.io.IOException;
-import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.concurrent.Callable;
@@ -62,7 +58,7 @@ public class ContextReader {
                 ImmutableList.<JarInput>builder()
                         .addAll(context.getAddedJars())
                         .addAll(context.getRemovedJars())
-                        .addAll(changedToDeleteAndAdd())
+                        .addAll(context.getChangedJars())
                         .build();
         // accept the jar in thread pool
         List<Future<Void>> tasks = Stream.concat(jars.stream(), context.getAllDirs().stream())
@@ -96,16 +92,6 @@ public class ContextReader {
      * Transform the change operation to delete & add.
      * @return
      */
-    private Collection<? extends JarInput> changedToDeleteAndAdd(){
-        List<JarInput> jarInputs = new ArrayList<>();
-        context.getChangedJars().stream()
-                .peek(c -> jarInputs.add(new StatusOverrideJarInput(context,c, Status.REMOVED)))
-                .peek(c -> jarInputs.add(new StatusOverrideJarInput(context,c, Status.ADDED)));
-        return jarInputs;
-    }
-
-
-
     private void shutDownAndRestart() {
         if (lock.compareAndSet(false, true)) {
             service.shutdown();
