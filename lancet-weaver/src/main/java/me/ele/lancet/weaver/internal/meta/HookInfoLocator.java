@@ -65,6 +65,14 @@ public class HookInfoLocator {
         return argsType;
     }
 
+    public String getSourceClass() {
+        return sourceClass;
+    }
+
+    public MethodNode getSourceNode() {
+        return sourceNode;
+    }
+
     public void goMethod() {
         tempClasses = null;
     }

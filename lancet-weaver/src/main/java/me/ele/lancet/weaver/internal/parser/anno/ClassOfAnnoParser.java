@@ -82,17 +82,35 @@ public class ClassOfAnnoParser implements AnnoParser {
         public void accept(HookInfoLocator locator) {
             Graph graph = locator.graph();
             Type origin = locator.getArgsType()[index];
+            String hookClass = locator.getSourceClass() != null ? locator.getSourceClass() : "unknown";
+            String hookMethod = locator.getSourceNode() != null ? locator.getSourceNode().name : "unknown";
+            String classOfType = type.getInternalName();
+            String originType = origin.getInternalName();
+            
             if (origin.getSort() != Type.OBJECT && origin.getSort() != Type.ARRAY) {
-                throw new IllegalArgumentException("@ClassOf 's origin type should be parent in value");
+                throw new IllegalArgumentException(String.format(
+                    "@ClassOf validation failed in %s.%s: parameter at index %d has invalid type %s. " +
+                    "@ClassOf's origin type should be Object or Array. @ClassOf value: %s",
+                    hookClass, hookMethod, index, originType, classOfType));
             }
 
             if (type.getDimensions() == origin.getDimensions()) {
-                if (!graph.inherit(internalClassName(type), internalClassName(origin))) {
-                    throw new IllegalArgumentException("@ClassOf 's origin type should be parent in value");
+                String classOfInternalName = internalClassName(type);
+                String originInternalName = internalClassName(origin);
+                if (!graph.inherit(classOfInternalName, originInternalName)) {
+                    throw new IllegalArgumentException(String.format(
+                        "@ClassOf validation failed in %s.%s: parameter at index %d. " +
+                        "@ClassOf value '%s' is not a subclass of origin type '%s'. " +
+                        "Make sure @ClassOf value is a subclass or the same class as the actual parameter type.",
+                        hookClass, hookMethod, index, classOfType, originType));
                 }
             } else {
                 if (origin.getSort() != Type.OBJECT || !"java/lang/Object".equals(origin.getInternalName())) {
-                    throw new IllegalArgumentException("@ClassOf 's origin type should be parent in value");
+                    throw new IllegalArgumentException(String.format(
+                        "@ClassOf validation failed in %s.%s: parameter at index %d. " +
+                        "Array dimensions don't match. @ClassOf value: %s, origin type: %s. " +
+                        "When dimensions differ, origin type must be java.lang.Object.",
+                        hookClass, hookMethod, index, classOfType, originType));
                 }
             }
             locator.adjustTargetMethodArgs(index, type);
